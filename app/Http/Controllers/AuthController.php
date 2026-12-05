@@ -81,51 +81,60 @@ class AuthController extends Controller
         return Socialite::driver('google')->redirect();
     }
 
-    public function handleGoogleCallback(Request $request){
-        $googleUser = Socialite::driver('google')->user();
-        $email = $googleUser->getEmail();
+    public function handleGoogleCallback(Request $request)
+    {
+        try {
+            $googleUser = Socialite::driver('google')->user();
+            $email = $googleUser->getEmail();
 
-        if (!$email || !($googleUser->user['email_verified'] ?? false)) {
-            return redirect()->route('login')->withErrors(['email' => 'Email Google tidak tersedia atau belum diverifikasi.',]);
-        }
-
-        $user = User::where('google_id', $googleUser->getId())->first();
-        if (!$user){
-            $user = User::where('email', $email)->first();
-
-            if ($user){
-                if ($user->google_id && $user->google_id !== $googleUser->getId()) {
-                    return redirect()->route('login')->withErrors(['email' => 'Akun Google tidak dapat dihubungkan dengan akun ini.',]);
-                }
-                $user->google_id = $googleUser->getId();
-                $user->avatar = $googleUser->getAvatar();
-                $user->email_verified_at ??=now();
-                $user->save();
-            } else {
-                $user = User::create([
-                    'name' => $googleUser->getName(),
-                    'email' => $googleUser->getEmail(),
-                    'google_id' => $googleUser->getId(),
-                    'avatar' => $googleUser->getAvatar(),
-                    'level' => 'user',
-                    'email_verified_at' => now(),
+            if (!$email || !($googleUser->user['email_verified'] ?? false)) {
+                return redirect()->route('login')->withErrors([
+                    'email' => 'Email Google tidak tersedia atau belum diverifikasi.',
                 ]);
             }
+
+            $user = User::where('google_id', $googleUser->getId())->first();
+
+            if (!$user) {
+                $user = User::where('email', $email)->first();
+
+                if ($user) {
+                    if ($user->google_id && $user->google_id !== $googleUser->getId()) {
+                        return redirect()->route('login')->withErrors([
+                            'email' => 'Akun Google tidak dapat dihubungkan dengan akun ini.',
+                        ]);
+                    }
+
+                    $user->google_id = $googleUser->getId();
+                    $user->avatar = $googleUser->getAvatar();
+                    $user->email_verified_at ??= now();
+                    $user->save();
+                } else {
+                    $user = User::create([
+                        'name' => $googleUser->getName(),
+                        'email' => $email,
+                        'google_id' => $googleUser->getId(),
+                        'avatar' => $googleUser->getAvatar(),
+                        'level' => 'user',
+                        'email_verified_at' => now(),
+                    ]);
+                }
+            }
+
+            Auth::login($user);
+            $request->session()->regenerate();
+
+            return redirect()->intended(route('buku.index'));
+
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Google OAuth callback failed', [
+                'exception_class' => get_class($e),
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
+            return response('Google OAuth callback failed.', 500);
         }
-
-        Auth::login($user);
-        $request->session()->regenerate();
-        return redirect()->intended(route('buku.index'));
-    }
-
-
-    public function logout(Request $request)
-    {
-        Auth::logout();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect()->route('login');
     }
 }
