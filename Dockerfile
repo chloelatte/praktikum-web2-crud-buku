@@ -18,9 +18,9 @@ RUN composer install --no-dev --no-interaction --no-progress \
 
 COPY . .
 
-RUN mkdir -p storage/framework/cache storage/framework/sessions \
-        storage/framework/views bootstrap/cache \
-    && composer dump-autoload --no-dev --classmap-authoritative
+RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/app/public bootstrap/cache \
+    && composer dump-autoload --no-dev --classmap-authoritative \
+    && php artisan storage:link
 
 # 3. Image akhir untuk Vercel
 FROM base AS runtime
