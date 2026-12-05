@@ -137,4 +137,14 @@ class AuthController extends Controller
             return response('Google OAuth callback failed.', 500);
         }
     }
+
+    public function logout(Request $request)
+    {
+        Auth::logout();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
+    }
 }
