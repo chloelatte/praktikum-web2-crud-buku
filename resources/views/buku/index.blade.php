@@ -38,7 +38,7 @@
                     style="width: 58px; height: 58px; margin-right: 16px;"
                 >
 
-                <div>
+                <div class="mr-4">
                     <p class="text-muted mb-1">Total Koleksi Buku</p>
                     <h3 class="font-weight-bold mb-0">{{ $jumlah_buku }}</h3>
                 </div>
