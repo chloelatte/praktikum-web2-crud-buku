@@ -78,7 +78,7 @@ class AuthController extends Controller
 
         return redirect()
             ->route('buku.index')
-            ->with('success', 'Registrasi berhasil! Selamat datang, ' . $user->name . '!');
+            ->with('success', 'Selamat datang, ' . $user->name . '! Registrasi berhasil.');
     }
 
     public function redirectToGoogle(){

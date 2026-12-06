@@ -19,13 +19,29 @@ use App\Models\User;
 use App\Events\PesananDibuat;
 use App\Events\PengumumanBaru;
 
-// Login hanya untuk pengguna yang belum login
+// Login dan registrasi hanya untuk pengguna yang belum login
 Route::middleware('guest')->group(function () {
-    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
 
-    Route::get('/auth/google/redirect', [AuthController::class, 'redirectToGoogle'])->name('auth.google.redirect');
-    Route::get('auth/google/callback', [AuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
+    // Login
+    Route::get('/login', [AuthController::class, 'showLogin'])
+        ->name('login');
+
+    Route::post('/login', [AuthController::class, 'login'])
+        ->name('login.submit');
+
+    // Registrasi
+    Route::get('/register', [AuthController::class, 'showRegister'])
+        ->name('register');
+
+    Route::post('/register', [AuthController::class, 'register'])
+        ->name('register.submit');
+
+    // Google Authentication
+    Route::get('/auth/google/redirect', [AuthController::class, 'redirectToGoogle'])
+        ->name('auth.google.redirect');
+
+    Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback'])
+        ->name('auth.google.callback');
 });
 
 // Logout hanya bisa dilakukan oleh pengguna yang sudah login
@@ -40,6 +56,7 @@ Route::get('/', function () {
 
 // Halaman yang memerlukan login
 Route::middleware('auth')->group(function () {
+
     Route::get('/about', [AboutController::class, 'index']);
     Route::get('/post', [PostController::class, 'index']);
 
@@ -65,12 +82,19 @@ Route::middleware('auth')->group(function () {
     Route::delete('/buku/{buku}', [BukuController::class, 'destroy'])
         ->name('buku.destroy');
 
+    // Mahasiswa
     Route::get('/mahasiswa', [MahasiswaController::class, 'index']);
 
-    Route::resource('/users', UserController::class)->middleware('admin');
+    // Manajemen pengguna
+    Route::resource('/users', UserController::class)
+        ->middleware('admin');
 
-    Route::get('/detail-buku/{buku_seo}', [GaleriController::class, 'show'])->name('galeri.buku');
-    Route::post('/detail-buku/{buku_seo}/galeri', [GaleriController::class, 'store'])->name('galeri.store');
+    // Detail buku dan galeri
+    Route::get('/detail-buku/{buku_seo}', [GaleriController::class, 'show'])
+        ->name('galeri.buku');
+
+    Route::post('/detail-buku/{buku_seo}/galeri', [GaleriController::class, 'store'])
+        ->name('galeri.store');
 
     Route::get('/galeri/{galeri}/edit', [GaleriController::class, 'edit'])
         ->name('galeri.edit');
@@ -78,9 +102,11 @@ Route::middleware('auth')->group(function () {
     Route::put('/galeri/{galeri}', [GaleriController::class, 'update'])
         ->name('galeri.update');
 
-    Route::delete('/galeri/{galeri}', [GaleriController::class, 'destroy'])->name('galeri.destroy');
+    Route::delete('/galeri/{galeri}', [GaleriController::class, 'destroy'])
+        ->name('galeri.destroy');
 });
 
+// Pengiriman email
 Route::get('/kirim-email', function () {
     Mail::to('kaori@example.com')->queue(
         new SelamatDatangMail('Kaori')
@@ -89,6 +115,7 @@ Route::get('/kirim-email', function () {
     return 'Email berhasil dimasukkan ke antrean!';
 });
 
+// Pengujian Queue
 Route::get('/catat-aktivitas', function () {
     CatatAktivitas::dispatch('Kaori');
 
@@ -134,14 +161,15 @@ Route::get('/low-queue', function () {
     return 'Job berhasil dimasukkan ke low queue!';
 });
 
+// Batch Jobs
 Route::get('/batch-aktivitas', function () {
     $batch = Bus::batch([
         new CatatAktivitas('Kaori'),
         new CatatAktivitas('Budi'),
         new CatatAktivitas('Sinta'),
     ])
-    ->name('batch-pencatatan-aktivitas')
-    ->dispatch();
+        ->name('batch-pencatatan-aktivitas')
+        ->dispatch();
 
     return 'Batch berhasil dibuat! Batch ID: ' . $batch->id;
 });
@@ -152,10 +180,10 @@ Route::get('/batch-success', function () {
         new CatatAktivitas('Budi'),
         new CatatAktivitas('Sinta'),
     ])
-    ->then(function (Batch $batch) {
-        logger('Semua Job dalam batch berhasil!');
-    })
-    ->dispatch();
+        ->then(function (Batch $batch) {
+            logger('Semua Job dalam batch berhasil!');
+        })
+        ->dispatch();
 
     return 'Batch berhasil dikirim!';
 });
@@ -166,20 +194,21 @@ Route::get('/batch-callbacks', function () {
         new CatatAktivitas('Budi'),
         new CatatAktivitas('Sinta'),
     ])
-    ->then(function (Batch $batch) {
-        logger('Semua Job berhasil!');
-    })
-    ->catch(function (Batch $batch, \Throwable $e) {
-        logger('Ada Job yang gagal: ' . $e->getMessage());
-    })
-    ->finally(function (Batch $batch) {
-        logger('Batch selesai diproses!');
-    })
-    ->dispatch();
+        ->then(function (Batch $batch) {
+            logger('Semua Job berhasil!');
+        })
+        ->catch(function (Batch $batch, \Throwable $e) {
+            logger('Ada Job yang gagal: ' . $e->getMessage());
+        })
+        ->finally(function (Batch $batch) {
+            logger('Batch selesai diproses!');
+        })
+        ->dispatch();
 
     return 'Batch dengan callbacks berhasil dikirim!';
 });
 
+// Job Chain
 Route::get('/job-chain', function () {
     Bus::chain([
         new CatatAktivitas('Kaori - Tahap 1'),
@@ -217,17 +246,17 @@ Route::get('/job-chain-catch', function () {
         new CatatAktivitas('Budi'),
         new CatatAktivitas('Chain - Tahap 3'),
     ])
-    ->catch(function (\Throwable $e) {
-        logger('Job Chain gagal: ' . $e->getMessage());
-    })
-    ->dispatch();
+        ->catch(function (\Throwable $e) {
+            logger('Job Chain gagal: ' . $e->getMessage());
+        })
+        ->dispatch();
 
     return 'Job Chain berhasil dikirim!';
 });
 
+// Pengujian Job
 Route::get('/test-overlapping', function () {
     CatatAktivitas::dispatch('Pengujian Overlapping');
-
     CatatAktivitas::dispatch('Pengujian Overlapping');
 
     return 'Dua Job berhasil dikirim!';
@@ -261,7 +290,7 @@ Route::get('/test-job-exception', function () {
     return 'Job berhasil dimasukkan ke antrean!';
 });
 
-
+// Notification
 Route::get('/kirim-notifikasi', function () {
     $user = request()->user();
 
@@ -276,6 +305,7 @@ Route::get('/kirim-notifikasi', function () {
     return 'Notification berhasil dimasukkan ke antrean!';
 })->middleware('auth');
 
+// Broadcasting
 Route::get('/kirim-event', function () {
     $user = request()->user();
 

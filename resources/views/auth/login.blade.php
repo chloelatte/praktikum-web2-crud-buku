@@ -68,6 +68,16 @@
         .btn-google:hover {
             background: #f8f9fa;
         }
+
+        .register-link {
+            color: #0d6efd;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .register-link:hover {
+            text-decoration: underline;
+        }
     </style>
 </head>
 <body>
@@ -150,6 +160,13 @@
             >
             Login dengan Google
         </a>
+
+        <p class="text-center text-secondary mt-4 mb-0">
+            Belum punya akun?
+            <a href="{{ route('register') }}" class="register-link">
+                Daftar sekarang
+            </a>
+        </p>
     </main>
 </body>
 </html>
