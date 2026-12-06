@@ -330,7 +330,21 @@
     <!-- Custom JavaScript -->
     <script src="{{ asset('js/script.js') }}"></script>
 
-    <div id="notification-toast-container"></div>
+    <div id="notification-toast-container">
+
+        @if (session('success'))
+            <div class="notification-toast">
+                <h6>
+                    <i class="fas fa-check-circle mr-1"></i>
+                    Berhasil!
+                </h6>
+
+                <p>{{ session('success') }}</p>
+            </div>
+        @endif
+
+    </div>
+
     @stack('scripts')
 
 </body>

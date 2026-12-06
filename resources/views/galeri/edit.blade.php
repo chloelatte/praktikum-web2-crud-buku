@@ -175,7 +175,9 @@
 
                 <div class="image-preview-wrapper">
                     <img
-                        src="{{ asset('storage/' . $galeri->foto) }}"
+                        src="{{ \Illuminate\Support\Str::startsWith($galeri->foto, ['http://', 'https://'])
+                            ? $galeri->foto
+                            : asset('storage/' . $galeri->foto) }}"
                         alt="{{ $galeri->nama_galeri }}"
                         class="current-image"
                     >

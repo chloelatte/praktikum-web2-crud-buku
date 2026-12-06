@@ -188,7 +188,9 @@
             <div class="col-md-3 text-center mb-4 mb-md-0">
                 @if ($buku->cover)
                     <img
-                        src="{{ asset('storage/' . $buku->cover) }}"
+                        src="{{ \Illuminate\Support\Str::startsWith($buku->cover, ['http://', 'https://'])
+                            ? $buku->cover
+                            : asset('storage/' . $buku->cover) }}"
                         alt="Cover {{ $buku->judul }}"
                         class="book-cover"
                     >

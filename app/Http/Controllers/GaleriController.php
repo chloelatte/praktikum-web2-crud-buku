@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Buku;
 use App\Models\Galeri;
+use App\Services\CloudinaryService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class GaleriController extends Controller
 {
@@ -20,8 +22,11 @@ class GaleriController extends Controller
     }
 
     // Menyimpan foto galeri baru
-    public function store(Request $request, $buku_seo)
-    {
+    public function store(
+        Request $request,
+        $buku_seo,
+        CloudinaryService $cloudinary
+    ) {
         $buku = Buku::where('buku_seo', $buku_seo)->firstOrFail();
 
         $validated = $request->validate([
@@ -30,12 +35,16 @@ class GaleriController extends Controller
             'foto' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ]);
 
-        $path = $request->file('foto')->store('galeri', 'public');
+        $uploaded = $cloudinary->upload(
+            $request->file('foto')->getRealPath(),
+            'galeri'
+        );
 
         $buku->galeris()->create([
             'nama_galeri' => $validated['nama_galeri'],
             'keterangan' => $validated['keterangan'] ?? null,
-            'foto' => $path,
+            'foto' => $uploaded['url'],
+            'foto_public_id' => $uploaded['public_id'],
         ]);
 
         return redirect()->route('galeri.buku', $buku->buku_seo)
@@ -49,8 +58,11 @@ class GaleriController extends Controller
     }
 
     // Memperbarui informasi dan foto galeri
-    public function update(Request $request, Galeri $galeri)
-    {
+    public function update(
+        Request $request,
+        Galeri $galeri,
+        CloudinaryService $cloudinary
+    ) {
         $validated = $request->validate([
             'nama_galeri' => ['required', 'string', 'min:3', 'max:100'],
             'keterangan' => ['nullable', 'string', 'max:1000'],
@@ -59,20 +71,25 @@ class GaleriController extends Controller
 
         // Jika pengguna mengunggah foto baru
         if ($request->hasFile('foto')) {
+            $uploaded = $cloudinary->upload(
+                $request->file('foto')->getRealPath(),
+                'galeri'
+            );
 
-            // Simpan foto baru
-            $pathBaru = $request->file('foto')->store('galeri', 'public');
-
-            // Hapus foto lama
-            if ($galeri->foto) {
+            // Hapus foto lama dari penyimpanan yang sesuai
+            if ($galeri->foto_public_id) {
+                $cloudinary->delete($galeri->foto_public_id);
+            } elseif (
+                $galeri->foto &&
+                !Str::startsWith($galeri->foto, ['http://', 'https://'])
+            ) {
                 Storage::disk('public')->delete($galeri->foto);
             }
 
-            // Gunakan path foto baru
-            $galeri->foto = $pathBaru;
+            $galeri->foto = $uploaded['url'];
+            $galeri->foto_public_id = $uploaded['public_id'];
         }
 
-        // Perbarui informasi galeri
         $galeri->nama_galeri = $validated['nama_galeri'];
         $galeri->keterangan = $validated['keterangan'] ?? null;
 
@@ -83,11 +100,18 @@ class GaleriController extends Controller
     }
 
     // Menghapus foto galeri
-    public function destroy(Galeri $galeri)
-    {
+    public function destroy(
+        Galeri $galeri,
+        CloudinaryService $cloudinary
+    ) {
         $bukuSeo = $galeri->buku->buku_seo;
 
-        if ($galeri->foto) {
+        if ($galeri->foto_public_id) {
+            $cloudinary->delete($galeri->foto_public_id);
+        } elseif (
+            $galeri->foto &&
+            !Str::startsWith($galeri->foto, ['http://', 'https://'])
+        ) {
             Storage::disk('public')->delete($galeri->foto);
         }
 

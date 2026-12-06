@@ -14,8 +14,10 @@ class Buku extends Model
         'harga',
         'tgl_terbit',
         'cover',
-        'buku_seo'
+        'cover_public_id',
+        'buku_seo',
     ];
+
     protected function casts(): array
     {
         return [
@@ -23,7 +25,8 @@ class Buku extends Model
         ];
     }
 
-    public function galeris(){
+    public function galeris()
+    {
         return $this->hasMany(Galeri::class, 'id_buku', 'id');
     }
 }

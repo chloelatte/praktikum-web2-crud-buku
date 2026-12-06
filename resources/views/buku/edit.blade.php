@@ -186,7 +186,9 @@
                                     </p>
 
                                     <img
-                                        src="{{ asset('storage/' . $buku->cover) }}"
+                                        src="{{ \Illuminate\Support\Str::startsWith($buku->cover, ['http://', 'https://'])
+                                            ? $buku->cover
+                                            : asset('storage/' . $buku->cover) }}"
                                         alt="Cover {{ $buku->judul }}"
                                         style="width: 130px; height: 180px; object-fit: cover;"
                                         class="img-thumbnail"

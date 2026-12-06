@@ -42,6 +42,11 @@
                     <p class="text-muted mb-1">Total Koleksi Buku</p>
                     <h3 class="font-weight-bold mb-0">{{ $jumlah_buku }}</h3>
                 </div>
+
+                <div>
+                    <p class="text-muted mb-1">Total Harga</p>
+                    <h3 class="font-weight-bold mb-0">Rp{{ $total_harga }}</h4>
+                </div>
             </div>
         </div>
     </div>
@@ -103,7 +108,9 @@
                                 <td class="text-center align-middle">
                                     @if ($buku->cover)
                                         <img
-                                            src="{{ asset('storage/' . $buku->cover) }}"
+                                            src="{{ \Illuminate\Support\Str::startsWith($buku->cover, ['http://', 'https://'])
+                                                ? $buku->cover
+                                                : asset('storage/' . $buku->cover) }}"
                                             alt="Cover {{ $buku->judul }}"
                                             style="width: 55px; height: 75px; object-fit: cover;"
                                             class="img-thumbnail"

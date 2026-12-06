@@ -13,9 +13,11 @@ class Galeri extends Model
         'nama_galeri',
         'keterangan',
         'foto',
+        'foto_public_id',
     ];
 
-    public function buku(){
+    public function buku()
+    {
         return $this->belongsTo(Buku::class, 'id_buku', 'id');
     }
 }

@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Buku;
+use App\Services\CloudinaryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class BukuController extends Controller
 {
-    // Menampilkan seluruh data buku
     public function index()
     {
         $batas = 5;
@@ -19,15 +19,16 @@ class BukuController extends Controller
             ->paginate($batas);
 
         $no = $batas * ($data_buku->currentPage() - 1);
+        $total_harga = $data_buku->sum('harga');
 
         return view('buku.index', compact(
             'data_buku',
             'no',
-            'jumlah_buku'
+            'jumlah_buku',
+            'total_harga'
         ));
     }
 
-    // Mencari buku berdasarkan judul atau penulis
     public function search(Request $request)
     {
         $batas = 5;
@@ -50,49 +51,25 @@ class BukuController extends Controller
         ));
     }
 
-    // Menampilkan form tambah buku
     public function create()
     {
         return view('buku.create');
     }
 
-    // Menyimpan data buku baru
-    public function store(Request $request)
+    public function store(Request $request, CloudinaryService $cloudinary)
     {
         $validated = $this->validasi($request);
 
-        // Membuat slug unik berdasarkan judul
         $validated['buku_seo'] = $this->buatSlugUnik($validated['judul']);
 
-        // Memeriksa apakah pengguna mengunggah cover
         if ($request->hasFile('cover')) {
-
-            // Mengambil nama file asli
-            $namaFileAsli = $request->file('cover')
-                ->getClientOriginalName();
-
-            // Mengambil nama file tanpa ekstensi
-            $namaFile = pathinfo(
-                $namaFileAsli,
-                PATHINFO_FILENAME
+            $uploaded = $cloudinary->upload(
+                $request->file('cover')->getRealPath(),
+                'covers'
             );
 
-            // Mengambil ekstensi file
-            $ekstensi = $request->file('cover')
-                ->getClientOriginalExtension();
-
-            // Membuat nama file baru menggunakan timestamp
-            $namaFileSimpan = $namaFile . '_' . time() . '.' . $ekstensi;
-
-            // Menyimpan file ke storage/app/public/covers
-            $path = $request->file('cover')->storeAs(
-                'covers',
-                $namaFileSimpan,
-                'public'
-            );
-
-            // Menyimpan path file ke kolom cover pada database
-            $validated['cover'] = $path;
+            $validated['cover'] = $uploaded['url'];
+            $validated['cover_public_id'] = $uploaded['public_id'];
         }
 
         Buku::create($validated);
@@ -101,85 +78,62 @@ class BukuController extends Controller
             ->with('pesan', 'Data Buku Berhasil Ditambahkan');
     }
 
-    // Menampilkan form edit buku
     public function edit(Buku $buku)
     {
         return view('buku.edit', compact('buku'));
     }
 
-    // Memperbarui data buku
-    public function update(Request $request, Buku $buku)
-    {
+    public function update(
+        Request $request,
+        Buku $buku,
+        CloudinaryService $cloudinary
+    ) {
         $validated = $this->validasi($request, $buku);
 
-        // Membuat slug unik berdasarkan judul
         $validated['buku_seo'] = $this->buatSlugUnik(
             $validated['judul'],
             $buku
         );
 
-        // Memeriksa apakah pengguna mengunggah cover baru
         if ($request->hasFile('cover')) {
-
-            // Mengambil nama file asli
-            $namaFileAsli = $request->file('cover')
-                ->getClientOriginalName();
-
-            // Mengambil nama file tanpa ekstensi
-            $namaFile = pathinfo(
-                $namaFileAsli,
-                PATHINFO_FILENAME
+            $uploaded = $cloudinary->upload(
+                $request->file('cover')->getRealPath(),
+                'covers'
             );
 
-            // Mengambil ekstensi file
-            $ekstensi = $request->file('cover')
-                ->getClientOriginalExtension();
+            $validated['cover'] = $uploaded['url'];
+            $validated['cover_public_id'] = $uploaded['public_id'];
 
-            // Membuat nama file baru menggunakan timestamp
-            $namaFileSimpan = $namaFile . '_' . time() . '.' . $ekstensi;
-
-            // Menyimpan cover baru terlebih dahulu
-            $path = $request->file('cover')->storeAs(
-                'covers',
-                $namaFileSimpan,
-                'public'
-            );
-
-            // Menyimpan path cover baru ke data yang akan diperbarui
-            $validated['cover'] = $path;
-
-            // Menghapus cover lama setelah cover baru berhasil disimpan
-            if ($buku->cover) {
+            // Hapus cover lama dari penyimpanan yang sesuai.
+            if ($buku->cover_public_id) {
+                $cloudinary->delete($buku->cover_public_id);
+            } elseif ($buku->cover && !Str::startsWith($buku->cover, ['http://', 'https://'])) {
                 Storage::disk('public')->delete($buku->cover);
             }
         }
 
-        // Memperbarui data buku
         $buku->update($validated);
 
         return redirect()->route('buku.index')
             ->with('pesan', 'Data Buku Berhasil di Update');
     }
 
-    // Menghapus data buku
-    public function destroy(Buku $buku)
+    public function destroy(Buku $buku, CloudinaryService $cloudinary)
     {
-        // Menghapus file cover dari storage jika tersedia
-        if ($buku->cover) {
+        if ($buku->cover_public_id) {
+            $cloudinary->delete($buku->cover_public_id);
+        } elseif ($buku->cover && !Str::startsWith($buku->cover, ['http://', 'https://'])) {
             Storage::disk('public')->delete($buku->cover);
         }
 
-        // Menghapus data buku dari database
         $buku->delete();
 
         return redirect()->route('buku.index')
             ->with('pesan', 'Data Buku Berhasil Dihapus');
     }
 
-    // Aturan validasi bersama untuk store dan update
     private function validasi(Request $request, ?Buku $buku = null): array
     {
-        // Menghapus format rupiah agar harga dapat divalidasi sebagai angka
         $request->merge([
             'harga' => str_ireplace(
                 ['Rp', '.', ' '],
@@ -222,7 +176,6 @@ class BukuController extends Controller
                 'before_or_equal:today',
             ],
 
-            // Validasi file cover
             'cover' => [
                 'nullable',
                 'image',
@@ -232,12 +185,10 @@ class BukuController extends Controller
         ]);
     }
 
-    // Membuat slug unik berdasarkan judul buku
     private function buatSlugUnik(string $judul, ?Buku $buku = null): string
     {
         $slugDasar = Str::slug($judul);
 
-        // Menggunakan slug cadangan jika hasil slug kosong
         if ($slugDasar === '') {
             $slugDasar = 'buku';
         }
@@ -245,7 +196,6 @@ class BukuController extends Controller
         $slug = $slugDasar;
         $nomor = 2;
 
-        // Memeriksa apakah slug sudah digunakan buku lain
         while (
             Buku::where('buku_seo', $slug)
                 ->when($buku, function ($query) use ($buku) {
