@@ -55,33 +55,28 @@
         }
 
         /* Toast Notification */
-        /* Wadah seluruh notifikasi */
         #notification-toast-container {
             position: fixed;
             top: 20px;
             right: 20px;
             z-index: 9999;
-
             display: flex;
             flex-direction: column;
             gap: 12px;
-
             width: 320px;
+            max-width: calc(100vw - 40px);
         }
 
-        /* Tampilan setiap notifikasi */
         .notification-toast {
             position: relative;
             width: 100%;
-            padding: 16px 20px;
-
+            padding: 16px 40px 16px 20px;
             background: #ffffff;
             border-left: 5px solid #1cc88a;
             border-radius: 8px;
-
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
-
             animation: toastMasuk 0.4s ease;
+            transition: opacity 0.4s ease, transform 0.4s ease;
         }
 
         .notification-toast h6 {
@@ -91,8 +86,24 @@
         }
 
         .notification-toast p {
-            margin-bottom: 4px;
+            margin-bottom: 0;
             color: #5a5c69;
+        }
+
+        .notification-toast .toast-close {
+            position: absolute;
+            top: 8px;
+            right: 10px;
+            border: none;
+            background: transparent;
+            color: #858796;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .notification-toast.toast-hilang {
+            opacity: 0;
+            transform: translateX(30px);
         }
 
         @keyframes toastMasuk {
@@ -191,7 +202,6 @@
                 <!-- Topbar -->
                 <nav class="navbar navbar-expand navbar-light bg-white topbar mb-4 static-top shadow">
 
-                    <!-- Sidebar Toggle for Mobile -->
                     <button id="sidebarToggleTop"
                             class="btn btn-link d-md-none rounded-circle mr-3">
                         <i class="fa fa-bars"></i>
@@ -236,9 +246,7 @@
 
                 <!-- Page Content -->
                 <div class="container-fluid">
-
                     @yield('content')
-
                 </div>
                 <!-- End Page Content -->
 
@@ -330,10 +338,17 @@
     <!-- Custom JavaScript -->
     <script src="{{ asset('js/script.js') }}"></script>
 
+    <!-- Toast Notification -->
     <div id="notification-toast-container">
 
         @if (session('success'))
-            <div class="notification-toast">
+            <div class="notification-toast" role="alert">
+                <button type="button"
+                        class="toast-close"
+                        aria-label="Tutup notifikasi">
+                    &times;
+                </button>
+
                 <h6>
                     <i class="fas fa-check-circle mr-1"></i>
                     Berhasil!
@@ -344,6 +359,33 @@
         @endif
 
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const toasts = document.querySelectorAll('.notification-toast');
+
+            toasts.forEach(function (toast) {
+                const closeButton = toast.querySelector('.toast-close');
+
+                function tutupToast() {
+                    toast.classList.add('toast-hilang');
+
+                    setTimeout(function () {
+                        toast.remove();
+                    }, 400);
+                }
+
+                // Tutup otomatis setelah 3 detik
+                const timeout = setTimeout(tutupToast, 3000);
+
+                // Tutup manual ketika tombol X diklik
+                closeButton.addEventListener('click', function () {
+                    clearTimeout(timeout);
+                    tutupToast();
+                });
+            });
+        });
+    </script>
 
     @stack('scripts')
 
