@@ -351,18 +351,27 @@
 
                         {{-- Foto dengan Lightbox2 --}}
                         <div class="gallery-image-wrapper">
-                            <a
-                                href="{{ asset('storage/' . $galeri->foto) }}"
-                                data-lightbox="galeri-buku"
-                                data-title="{{ $galeri->nama_galeri }}"
-                                class="gallery-lightbox-link"
+                        @php
+                            $fotoUrl = \Illuminate\Support\Str::startsWith(
+                                $galeri->foto,
+                                ['http://', 'https://']
+                            )
+                                ? $galeri->foto
+                                : asset('storage/' . $galeri->foto);
+                        @endphp
+
+                        <a
+                            href="{{ $fotoUrl }}"
+                            data-lightbox="galeri-buku"
+                            data-title="{{ $galeri->nama_galeri }}"
+                            class="gallery-lightbox-link"
+                        >
+                            <img
+                                src="{{ $fotoUrl }}"
+                                alt="{{ $galeri->nama_galeri }}"
+                                class="gallery-image"
                             >
-                                <img
-                                    src="{{ asset('storage/' . $galeri->foto) }}"
-                                    alt="{{ $galeri->nama_galeri }}"
-                                    class="gallery-image"
-                                >
-                            </a>
+                        </a>
                         </div>
 
                         {{-- Informasi Foto --}}
