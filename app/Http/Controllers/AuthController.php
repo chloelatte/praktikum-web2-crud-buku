@@ -30,7 +30,9 @@ class AuthController extends Controller
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
 
-            return redirect()->intended(route('buku.index'));
+        return redirect()
+            ->intended(route('buku.index'))
+            ->with('success', 'Berhasil login. Selamat datang, ' . Auth::user()->name . '!');
         }
 
         return back()
@@ -74,7 +76,9 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('buku.index');
+        return redirect()
+            ->route('buku.index')
+            ->with('success', 'Registrasi berhasil! Selamat datang, ' . $user->name . '!');
     }
 
     public function redirectToGoogle(){
@@ -124,7 +128,9 @@ class AuthController extends Controller
             Auth::login($user);
             $request->session()->regenerate();
 
-            return redirect()->intended(route('buku.index'));
+            return redirect()
+                ->intended(route('buku.index'))
+                ->with('success', 'Berhasil login dengan Google. Selamat datang, ' . $user->name . '!');
 
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('Google OAuth callback failed', [
@@ -145,6 +151,8 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return redirect()
+            ->route('login')
+            ->with('success', 'Kamu berhasil logout.');
     }
 }
